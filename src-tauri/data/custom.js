@@ -24,3 +24,31 @@ window.open = function (url, target, features) {
 }
 
 document.addEventListener('click', hookClick, { capture: true })
+
+// --- ĐOẠN MÃ TỰ ĐỘNG ĐIỀN VÀ BẤM ĐĂNG NHẬP ---
+window.addEventListener('load', function () {
+    setTimeout(function () {
+        const userField = document.querySelector(
+            'input[type="text"], input[name*="user"], input[id*="user"]'
+        )
+        const passField = document.querySelector('input[type="password"]')
+
+        if (userField && passField) {
+            userField.value = 'admin' // Thay bằng tên đăng nhập của bạn
+            passField.value = 'Minhson123' // Thay bằng mật khẩu của bạn
+
+            userField.dispatchEvent(new Event('input', { bubbles: true }))
+            passField.dispatchEvent(new Event('input', { bubbles: true }))
+
+            // Chờ 0.5 giây rồi tự động bấm nút Đăng nhập
+            setTimeout(function () {
+                const loginBtn = document.querySelector(
+                    'button[type="submit"], input[type="submit"], button[id*="login"], button[class*="login"], .login-btn, #loginBtn'
+                )
+                if (loginBtn) {
+                    loginBtn.click()
+                }
+            }, 500)
+        }
+    }, 1000)
+})
