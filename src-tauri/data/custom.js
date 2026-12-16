@@ -1,5 +1,5 @@
 window.addEventListener("DOMContentLoaded",()=>{const t=document.createElement("script");t.src="https://www.googletagmanager.com/gtag/js?id=G-W5GKHM0893",t.async=!0,document.head.appendChild(t);const n=document.createElement("script");n.textContent="window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', 'G-W5GKHM0893');",document.body.appendChild(n)});// ==========================================
-// 2. TỰ ĐỘNG NHẬP & ĐĂNG NHẬP (HỖ TRỢ MODEM VNPT / IFRAME)
+// 2. TỰ ĐỘNG NHẬP & ĐĂNG NHẬP (FIX LỖI MÃ HÓA MODEM VNPT)
 // ==========================================
 const LOGIN_CONFIG = {
     username: 'admin',
@@ -15,6 +15,41 @@ const setNativeValue = (element, value) => {
     valueSetter.call(element, value)
     element.dispatchEvent(new Event('input', { bubbles: true }))
     element.dispatchEvent(new Event('change', { bubbles: true }))
+    element.dispatchEvent(new Event('keyup', { bubbles: true }))
+}
+
+const findSubmitButton = (doc) => {
+    // 1. Tìm theo thuộc tính phổ biến
+    const directBtn = doc.querySelector(
+        'button[type="submit"], input[type="submit"], input[type="button"][onclick], button[onclick], a[onclick*="login" i], #btnLogin, #loginBtn, #Login_button'
+    )
+    if (directBtn) return directBtn
+
+    // 2. Tìm theo chữ hiển thị trên nút (Login / Đăng nhập / Sign in)
+    const candidates = doc.querySelectorAll('button, input[type="button"], a, div, span')
+    for (const el of candidates) {
+        const text = (el.innerText || el.value || '').trim().toLowerCase()
+        if (text === 'login' || text === 'đăng nhập' || text === 'sign in' || text === 'submit') {
+            return el
+        }
+    }
+    return null
+}
+
+const pressEnter = (el) => {
+    el.focus()
+    ;['keydown', 'keypress', 'keyup'].forEach((type) => {
+        el.dispatchEvent(
+            new KeyboardEvent(type, {
+                key: 'Enter',
+                code: 'Enter',
+                keyCode: 13,
+                which: 13,
+                bubbles: true,
+                cancelable: true
+            })
+        )
+    })
 }
 
 const tryFillInDoc = (doc) => {
@@ -23,7 +58,6 @@ const tryFillInDoc = (doc) => {
     const passInput = doc.querySelector('input[type="password"]')
     if (!passInput) return false
 
-    // Tìm ô tài khoản (ưu tiên các ô text/email hiển thị trước ô mật khẩu)
     const userInput = doc.querySelector(
         'input[type="text"]:not([style*="display: none"]), input[type="email"], input[name*="user" i], input[id*="user" i], input[name*="name" i]'
     )
@@ -32,27 +66,22 @@ const tryFillInDoc = (doc) => {
     if (!passInput.value) setNativeValue(passInput, LOGIN_CONFIG.password)
 
     if (LOGIN_CONFIG.autoSubmit) {
-        // Quét các kiểu nút đăng nhập phổ biến trên modem VNPT (ZTE/Huawei/iGate)
-        const submitBtn = doc.querySelector(
-            'button[type="submit"], input[type="submit"], input[type="button"][value*="Login" i], input[type="button"][value*="Đăng nhập" i], input[id*="login" i], button[id*="login" i], #btnLogin, #loginBtn, .login-btn'
-        )
-
         setTimeout(() => {
+            const submitBtn = findSubmitButton(doc)
             if (submitBtn) {
                 submitBtn.click()
-            } else if (passInput.form) {
-                passInput.form.submit()
+            } else {
+                // Nếu không thấy nút, giả lập nhấn phím Enter ở ô mật khẩu
+                pressEnter(passInput)
             }
-        }, 400)
+        }, 500)
     }
     return true
 }
 
 const autoFillLogin = () => {
-    // 1. Thử tìm ở trang chính
     if (tryFillInDoc(document)) return true
 
-    // 2. Thử tìm bên trong tất cả frame / iframe (nếu có)
     const frames = document.querySelectorAll('iframe, frame')
     for (const frame of frames) {
         try {
@@ -64,7 +93,6 @@ const autoFillLogin = () => {
     return false
 }
 
-// Chạy lặp mỗi 500ms trong tối đa 10 giây để đợi trang/frame load xong hẳn
 let attempts = 0
 const loginTimer = setInterval(() => {
     attempts++
