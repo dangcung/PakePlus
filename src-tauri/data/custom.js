@@ -1,5 +1,28 @@
 window.addEventListener("DOMContentLoaded",()=>{const t=document.createElement("script");t.src="https://www.googletagmanager.com/gtag/js?id=G-W5GKHM0893",t.async=!0,document.head.appendChild(t);const n=document.createElement("script");n.textContent="window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', 'G-W5GKHM0893');",document.body.appendChild(n)});// ==========================================
-// 2. TỰ ĐỘNG NHẬP & ĐĂNG NHẬP (FIX LỖI MÃ HÓA MODEM VNPT)
+// 1. CHẶN MỞ TAB MỚI / POPUP
+// ==========================================
+const hookClick = (e) => {
+    const origin = e.target.closest('a')
+    const isBaseTargetBlank = document.querySelector(
+        'head base[target="_blank"]'
+    )
+    if (
+        (origin && origin.href && origin.target === '_blank') ||
+        (origin && origin.href && isBaseTargetBlank)
+    ) {
+        e.preventDefault()
+        location.href = origin.href
+    }
+}
+
+window.open = function (url, target, features) {
+    if (url) location.href = url
+}
+
+document.addEventListener('click', hookClick, { capture: true })
+
+// ==========================================
+// 2. TỰ ĐỘNG NHẬP & ĐĂNG NHẬP MODEM VNPT
 // ==========================================
 const LOGIN_CONFIG = {
     username: 'admin',
@@ -18,38 +41,27 @@ const setNativeValue = (element, value) => {
     element.dispatchEvent(new Event('keyup', { bubbles: true }))
 }
 
-const findSubmitButton = (doc) => {
-    // 1. Tìm theo thuộc tính phổ biến
-    const directBtn = doc.querySelector(
-        'button[type="submit"], input[type="submit"], input[type="button"][onclick], button[onclick], a[onclick*="login" i], #btnLogin, #loginBtn, #Login_button'
-    )
-    if (directBtn) return directBtn
-
-    // 2. Tìm theo chữ hiển thị trên nút (Login / Đăng nhập / Sign in)
-    const candidates = doc.querySelectorAll('button, input[type="button"], a, div, span')
-    for (const el of candidates) {
-        const text = (el.innerText || el.value || '').trim().toLowerCase()
-        if (text === 'login' || text === 'đăng nhập' || text === 'sign in' || text === 'submit') {
-            return el
-        }
-    }
-    return null
-}
-
-const pressEnter = (el) => {
-    el.focus()
-    ;['keydown', 'keypress', 'keyup'].forEach((type) => {
+const triggerMouseClick = (el) => {
+    ;['mouseover', 'mousedown', 'mouseup', 'click'].forEach((eventType) => {
         el.dispatchEvent(
-            new KeyboardEvent(type, {
-                key: 'Enter',
-                code: 'Enter',
-                keyCode: 13,
-                which: 13,
+            new MouseEvent(eventType, {
+                view: window,
                 bubbles: true,
-                cancelable: true
+                cancelable: true,
+                buttons: 1
             })
         )
     })
+}
+
+const findSubmitButton = (doc) => {
+    const fonts = doc.querySelectorAll('font')
+    for (const el of fonts) {
+        if (el.textContent.trim().toLowerCase() === 'đăng nhập') {
+            return el.closest('a, button, [onclick], td, div') || el
+        }
+    }
+    return null
 }
 
 const tryFillInDoc = (doc) => {
@@ -69,12 +81,9 @@ const tryFillInDoc = (doc) => {
         setTimeout(() => {
             const submitBtn = findSubmitButton(doc)
             if (submitBtn) {
-                submitBtn.click()
-            } else {
-                // Nếu không thấy nút, giả lập nhấn phím Enter ở ô mật khẩu
-                pressEnter(passInput)
+                triggerMouseClick(submitBtn)
             }
-        }, 500)
+        }, 600)
     }
     return true
 }
